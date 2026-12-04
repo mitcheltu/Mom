@@ -43,7 +43,7 @@ export async function trivia() {
   const scope = new Scope();
   const w = makeWorld(scope, {
     ground: null, decor: false, clouds: false, fog: false, sky: '#2a1630',
-    camPos: [0, 3.6, 11.2], look: [0, 3.0, 0], hemi: 1.1, sun: 1.6, sunPos: [2, 10, 8],
+    camPos: [0, 3.6, 11.2], look: [0, 3.0, 0], minAspect: 1.0, hemi: 1.1, sun: 1.6, sunPos: [2, 10, 8],
   });
   const bulbs = buildStage(w.scene);
   const spot = new THREE.SpotLight('#fff4d6', 60, 20, 0.5, 0.6);
@@ -115,10 +115,6 @@ export async function trivia() {
       const a = anchor(p.head, { offsetY: 1.05, parent: ui });
       return { a, row: el('div', 'plate', '', a) };
     });
-    const resetStyle = (chip) => {
-      chip.style.cssText = '';
-      chip.classList.remove('dragging');
-    };
 
     await new Promise((res) => {
       foods.forEach((f, i) => {
@@ -134,44 +130,61 @@ export async function trivia() {
           clearHint();
           sfx.pop();
           f.busy = true;
+          // keep the touch on the original card (pointer capture) and drag a floating copy instead,
+          // so phones never lose track of the finger
+          try {
+            chip.setPointerCapture(e.pointerId);
+          } catch {}
           const r = chip.getBoundingClientRect();
           const ox = e.clientX - r.left, oy = e.clientY - r.top;
-          // lift the chip out of the transformed tray so position:fixed follows the viewport
-          document.body.appendChild(chip);
-          chip.classList.add('dragging');
-          Object.assign(chip.style, {
-            position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px',
-            margin: '0', zIndex: '25', animation: 'none',
-          });
+          const ghost = chip.cloneNode(true);
+          ghost.className = 'food food-ghost';
+          Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+          document.body.appendChild(ghost);
+          chip.style.visibility = 'hidden';
+          const id = e.pointerId;
           const move = (ev) => {
-            chip.style.left = ev.clientX - ox + 'px';
-            chip.style.top = ev.clientY - oy + 'px';
+            if (ev.pointerId !== id) return;
+            ev.preventDefault();
+            ghost.style.left = ev.clientX - ox + 'px';
+            ghost.style.top = ev.clientY - oy + 'px';
+          };
+          const cleanup = () => {
+            chip.removeEventListener('pointermove', move);
+            chip.removeEventListener('pointerup', up);
+            chip.removeEventListener('pointercancel', cancel);
           };
           const goHome = () => {
-            const s = slot.getBoundingClientRect();
-            chip.style.transition = 'left .35s cubic-bezier(.3,1.5,.5,1), top .35s cubic-bezier(.3,1.5,.5,1)';
-            chip.style.left = s.left + 'px';
-            chip.style.top = s.top + 'px';
+            const s2 = chip.getBoundingClientRect();
+            ghost.style.transition = 'left .35s cubic-bezier(.3,1.5,.5,1), top .35s cubic-bezier(.3,1.5,.5,1)';
+            ghost.style.left = s2.left + 'px';
+            ghost.style.top = s2.top + 'px';
             setTimeout(() => {
-              resetStyle(chip);
-              slot.appendChild(chip);
+              ghost.remove();
+              chip.style.visibility = '';
               f.busy = false;
             }, 380);
           };
+          const cancel = (ev) => {
+            if (ev.pointerId !== id) return;
+            cleanup();
+            goHome();
+          };
           const up = (ev) => {
-            window.removeEventListener('pointermove', move);
-            window.removeEventListener('pointerup', up);
-            window.removeEventListener('pointercancel', up);
+            if (ev.pointerId !== id) return;
+            cleanup();
             let best = -1, bd = 1e9;
             people.forEach((p, k) => {
-              const s = toScreen(p.head, -0.4);
-              const d = Math.hypot(ev.clientX - s.x, ev.clientY - s.y);
+              const s2 = toScreen(p.head, -0.4);
+              const d = Math.hypot(ev.clientX - s2.x, ev.clientY - s2.y);
               if (d < bd) (bd = d), (best = k);
             });
-            if (bd > 200) return goHome();
+            const reach = Math.max(120, Math.min(200, innerWidth * 0.3));
+            if (bd > reach) return goHome();
             if (f.owner === best) {
               f.placed = true;
-              resetStyle(chip);
+              ghost.remove();
+              chip.style.visibility = '';
               chip.classList.add('placed');
               chip.classList.remove('glow');
               plates[best].row.appendChild(chip);
@@ -191,9 +204,9 @@ export async function trivia() {
               }
             }
           };
-          window.addEventListener('pointermove', move);
-          window.addEventListener('pointerup', up);
-          window.addEventListener('pointercancel', up);
+          chip.addEventListener('pointermove', move);
+          chip.addEventListener('pointerup', up);
+          chip.addEventListener('pointercancel', cancel);
         });
       });
       setTimeout(() => {

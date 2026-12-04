@@ -17,6 +17,7 @@ export function makeWorld(scope, {
   hemi = 1.6,
   sun = 2.4,
   seed = 1,
+  minAspect = 1.5, // narrowest screen (w/h) that still shows everything without widening the view
 } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(sky);
@@ -83,6 +84,7 @@ export function makeWorld(scope, {
   }
 
   const camera = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 0.1, 200);
+  camera.userData.minAspect = minAspect;
   camera.position.set(...camPos);
   const lookAt = new THREE.Vector3(...look);
   camera.lookAt(lookAt);

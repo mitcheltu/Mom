@@ -76,14 +76,25 @@ export async function wall() {
   const images = await Promise.all(photos.map((p) => loadImage(p.src)));
 
   // strings
-  const rows = Math.ceil(photos.length / 6);
+  // Fewer photos per string on narrow screens (phones get a tall wall that fits portrait)
+  const aspect0 = innerWidth / innerHeight;
+  const perRowMax = aspect0 < 0.75 ? 3 : aspect0 < 1.2 ? 4 : 6;
+  const rows = Math.ceil(photos.length / perRowMax);
   const perRow = Math.ceil(photos.length / rows);
   const ROW_GAP = 1.8;
+  const ROPE_W = perRow * 1.75;
   const topY = 1.5 + (rows - 1) * ROW_GAP;
-  // frame the whole wall
-  const midY = (topY + 1.5 - 1.3) / 2 + 0.2;
-  w.camera.position.set(0, midY + 0.2, 6.2 + rows * 0.9);
-  w.look.set(0, midY, 0);
+  const bottomY = 1.5 - 1.45;
+  const midY = (topY + bottomY) / 2;
+  // fit the whole wall by camera distance (both axes), leaving room for the title and hint
+  const fitW = ROPE_W / 2 + 0.35, fitH = ((topY - bottomY) / 2 + 0.25) / 0.7;
+  const T = Math.tan((22.5 * Math.PI) / 180);
+  w.camera.userData.minAspect = 0.01;
+  const fitDist = () => Math.max(fitH / T, fitW / (T * w.camera.aspect));
+  // aim a touch low so the wall sits between the title and the hint at the bottom
+  const camY = midY - 0.35;
+  w.camera.position.set(0, camY, fitDist());
+  w.look.set(0, camY, 0);
   const ropeMat = mat('#d8c3a5');
   const cards = [];
   const lights = [];
@@ -92,7 +103,7 @@ export async function wall() {
     const pts = [];
     for (let i = 0; i <= 30; i++) {
       const t = i / 30;
-      pts.push(new THREE.Vector3(-5.2 + t * 10.4, y0 - Math.sin(t * Math.PI) * 0.3, 0));
+      pts.push(new THREE.Vector3(-ROPE_W / 2 + t * ROPE_W, y0 - Math.sin(t * Math.PI) * 0.3, 0));
     }
     const curve = new THREE.CatmullRomCurve3(pts);
     const rope = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.012, 4), ropeMat);
@@ -123,6 +134,7 @@ export async function wall() {
       at(box(0.07, 0.22, 0.06, '#c98f5a'), 0, pol.h / 2 - 0.01, 0.04, card); // clothespin
       card.add(at(proxy(Math.max(pol.w, pol.h) * 0.6), 0, 0, 0.1));
       card.userData.halfH = pol.h / 2 + 0.04;
+      card.userData.size = [pol.w, pol.h];
       pivot.rotation.z = (Math.random() - 0.5) * 0.2;
       pivot.userData = { phase: Math.random() * 6, baseRot: pivot.rotation.z, home: pivot.position.clone() };
       card.userData.pivot = pivot;
@@ -138,8 +150,9 @@ export async function wall() {
       if (c !== focused && !c.userData.moving) pv.rotation.z = pv.userData.baseRot + Math.sin(t * 1.2 + pv.userData.phase) * 0.05;
     });
     // gentle parallax
-    if (!focused) {
+    if (!focused && !cards.some((c) => c.userData.moving)) {
       w.camera.position.x += ((pointer.ndc.x || 0) * 0.6 - w.camera.position.x) * 0.03;
+      w.camera.position.z += (fitDist() - w.camera.position.z) * 0.1; // re-fit if the phone rotates
       w.look.x = w.camera.position.x * 0.5;
     }
   });
@@ -156,7 +169,7 @@ export async function wall() {
   });
   const say = instruction(ui, 'bottom');
   await fadeIn(1);
-  say.set('Tap a photo to look closer · tap again to put it back');
+  say.set('Tap a photo to see it up close 📸');
   celebrate(['💕', '📸', '✨']);
 
   const focusCard = async (c) => {
@@ -164,7 +177,10 @@ export async function wall() {
     focused = c;
     c.userData.moving = true;
     sfx.whoosh();
-    const target = w.camera.position.clone().add(new THREE.Vector3(0, c.userData.halfH, -2.3));
+    // close enough to fill the screen, never so close the photo is cut off
+    const [cw, ch] = c.userData.size;
+    const d = Math.max(2.0, (cw * 0.575 + 0.12) / (T * w.camera.aspect), (ch * 0.575 + 0.35) / T);
+    const target = w.camera.position.clone().add(new THREE.Vector3(0, c.userData.halfH * 1.15, -d));
     await Promise.all([
       tween(pv.position, { x: target.x, y: target.y, z: target.z }, 0.6, ease.outBack),
       tween(pv.rotation, { z: 0 }, 0.6),

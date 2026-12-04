@@ -9,7 +9,7 @@ import { config } from '../config.js';
 
 export async function intro() {
   const scope = new Scope();
-  const w = makeWorld(scope, { camPos: [0, 2.6, 7.5], look: [0, 1.9, 0], decor: true, sky: '#ffd9e2', ground: '#a8dc8a' });
+  const w = makeWorld(scope, { camPos: [0, 2.6, 7.5], look: [0, 1.9, 0], minAspect: 0.8, decor: true, sky: '#ffd9e2', ground: '#a8dc8a' });
   const bear = makeBear();
   w.scene.add(bear.group);
   bear.group.position.y = 0;

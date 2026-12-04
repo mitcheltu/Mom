@@ -46,13 +46,22 @@ function resize() {
   const cam = view.camera;
   if (cam.isPerspectiveCamera) {
     cam.aspect = w / h;
-    // keep framing on narrower windows by widening the vertical FOV
+    // On screens narrower than the scene needs (cam.userData.minAspect), widen the vertical FOV
+    // so the same horizontal slice of the scene stays visible — phones in portrait included.
     const base = cam.userData.baseFov ?? (cam.userData.baseFov = cam.fov);
-    cam.fov = cam.aspect < 1.5 ? base * Math.min(1.6, 1.5 / cam.aspect) : base;
+    const need = cam.userData.minAspect ?? 1.5;
+    if (cam.aspect < need) {
+      const halfH = Math.tan((base * Math.PI) / 360) * need; // horizontal half-extent at `need`
+      cam.fov = Math.min(105, (Math.atan(halfH / cam.aspect) * 360) / Math.PI);
+    } else cam.fov = base;
     cam.updateProjectionMatrix();
   }
 }
 addEventListener('resize', resize);
+// phones fire resize late after rotating; re-check once things settle
+addEventListener('orientationchange', () => setTimeout(resize, 250));
+export const isNarrow = () => innerWidth / innerHeight < 1.1;
+export const isSmall = () => Math.min(innerWidth, innerHeight) < 520;
 
 // ---------- frame loop ----------
 const frameFns = new Set();

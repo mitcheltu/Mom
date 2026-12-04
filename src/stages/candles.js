@@ -1,9 +1,10 @@
-// Stage 4: her cake, lit candles, blow them out (microphone, or tap the flames).
+// Stage 4: her cake with lit candles. She taps each flame out while the cake turns to the next one.
 import * as THREE from 'three';
-import { setView, Scope, disposeScene, onPointer, hitTarget } from '../core/engine.js';
+import { setView, Scope, disposeScene } from '../core/engine.js';
 import { makeWorld } from '../core/world.js';
 import { box, cyl, cone, ball, mesh, mat, umat, at, grp, proxy, puff } from '../core/models.js';
-import { el, fadeIn, fadeOut, banner, nextButton, setHint, clearHint, pop, celebrate, instruction } from '../core/ui.js';
+import { el, fadeIn, fadeOut, banner, nextButton, celebrate, instruction } from '../core/ui.js';
+import { clickOn } from '../core/interact.js';
 import { tween, ease, wait } from '../core/tween.js';
 import { sfx, melody, HAPPY_BIRTHDAY } from '../core/sfx.js';
 import { makeFinishedCake } from './cake.js';
@@ -24,7 +25,7 @@ function makeCandle(color) {
   inner.position.y = -0.02;
   [outer, inner].forEach((m) => (m.castShadow = false));
   flame.add(outer, inner);
-  flame.add(proxy(0.12));
+  flame.add(proxy(0.2)); // generous tap area for fingers
   g.userData.flame = flame;
   return g;
 }
@@ -33,7 +34,7 @@ export async function candles() {
   const scope = new Scope();
   const w = makeWorld(scope, {
     ground: null, decor: false, clouds: false, fog: false, sky: '#1d1420',
-    camPos: [0, 3.7, 4.9], look: [0, 2.0, 0], hemi: 0.75, sun: 0.6, sunPos: [2, 8, 4],
+    camPos: [0, 3.7, 4.9], look: [0, 2.0, 0], minAspect: 0.9, hemi: 0.75, sun: 0.6, sunPos: [2, 8, 4],
   });
   const S = w.scene;
   // room + table
@@ -73,6 +74,8 @@ export async function candles() {
   glow.position.set(0, cake.topY + 1.9, 0.4);
   S.add(glow);
   const flames = list.map((c) => c.userData.flame);
+  // the cake turns so the next candle to blow out is always at the front
+  const spin = { v: 0 };
   scope.frame((dt, t) => {
     flames.forEach((f, i) => {
       if (!f.visible) return;
@@ -82,7 +85,7 @@ export async function candles() {
     const lit = list.filter((c) => c.userData.lit).length;
     glow.intensity = (lit / n) * (5.5 + Math.sin(t * 19) * 0.6);
     bulbs.forEach((b, i) => b.scale.setScalar(0.8 + 0.4 * (Math.sin(t * 3 + i) > 0 ? 1 : 0.4)));
-    cake.group.rotation.y = Math.sin(t * 0.4) * 0.15;
+    cake.group.rotation.y = spin.v + Math.sin(t * 0.8) * 0.03;
   });
 
   // warm spotlight so the cake itself reads clearly
@@ -94,85 +97,26 @@ export async function candles() {
   const ui = el('div', 'stage-ui');
   const say = instruction(ui, 'top');
   await fadeIn(0.9);
-  say.set('Make a wish, then blow into your microphone 🎤<br><small>(or tap each flame)</small>');
+  say.set('Make a wish… then tap each candle to blow it out 🕯️');
   melody(HAPPY_BIRTHDAY, 105);
 
-  // --- blow them out ---
-  let litCount = n;
+  // --- blow them out, one at a time ---
   const blowOut = (c) => {
-    if (!c.userData.lit) return;
     c.userData.lit = false;
-    litCount--;
     c.userData.flame.visible = false;
     sfx.blow();
     const p = c.userData.flame.getWorldPosition(new THREE.Vector3());
     puff(S, p, { color: '#bbbbbb', n: 4, size: 0.05, rise: 0.8, dur: 1.5 });
   };
-  await new Promise((res) => {
-    const done = () => litCount <= 0 && res();
-    // tap a flame
-    const offTap = onPointer('down', () => {
-      const h = hitTarget(flames);
-      if (!h) return;
-      blowOut(list[flames.indexOf(h.target)]);
-      done();
-    });
-    scope.add(offTap);
-    // microphone
-    const mic = el('button', 'mic-btn', '🎤', ui);
-    const meter = el('div', 'blow-meter', '<div></div>', ui);
-    meter.style.display = 'none';
-    const r = mic.getBoundingClientRect();
-    setHint({ gesture: 'tap', at: { x: r.left + r.width / 2, y: r.top + r.height / 2 } });
-    mic.addEventListener('click', async () => {
-      clearHint();
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mic.classList.add('on');
-        say.set('Blow! 💨');
-        mic.textContent = '💨';
-        meter.style.display = '';
-        const ac = new (window.AudioContext || window.webkitAudioContext)();
-        const src = ac.createMediaStreamSource(stream);
-        const an = ac.createAnalyser();
-        an.fftSize = 512;
-        src.connect(an);
-        const buf = new Float32Array(an.fftSize);
-        let strong = 0;
-        const stop = scope.frame((dt) => {
-          an.getFloatTimeDomainData(buf);
-          let s = 0;
-          for (const v of buf) s += v * v;
-          const rms = Math.sqrt(s / buf.length);
-          meter.firstChild.style.width = Math.min(100, rms * 500) + '%';
-          if (rms > 0.09) strong += dt;
-          else strong = Math.max(0, strong - dt * 0.5);
-          if (strong > 0.15) {
-            const lit = list.filter((c) => c.userData.lit);
-            if (lit.length && Math.random() < dt * (4 + rms * 20)) blowOut(lit[(Math.random() * lit.length) | 0]);
-          }
-          if (litCount <= 0) {
-            stop();
-            stream.getTracks().forEach((t) => t.stop());
-            ac.close();
-            res();
-          }
-        });
-      } catch {
-        // no mic: just tap the flames
-        mic.textContent = '👆';
-        say.set('No microphone — tap each flame to blow it out');
-        mic.disabled = true;
-        setHint({ gesture: 'tap', at: flames.find((f) => f.visible) });
-      }
-    });
-    scope.add(() => {
-      mic.remove();
-      meter.remove();
-    });
-  });
-  clearHint();
-  ui.querySelectorAll('.mic-btn, .blow-meter').forEach((e) => e.remove());
+  await wait(1.2);
+  for (let i = 0; i < n; i++) {
+    // turn the cake until candle i faces her
+    if (i > 0) await tween(spin, { v: (i / n) * Math.PI * 2 }, 0.9, ease.inOutCubic);
+    say.set(`<small>Candle ${i + 1} of ${n}</small>Make a wish… then tap the candle to blow it out 🕯️`);
+    await clickOn([flames[i]], { label: i === 0 ? 'Tap to blow out' : 'Tap!', labelY: 0.45 });
+    blowOut(list[i]);
+    await wait(0.35);
+  }
 
   // celebrate!
   await wait(0.4);

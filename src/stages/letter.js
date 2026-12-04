@@ -21,7 +21,7 @@ export async function letter() {
   const scope = new Scope();
   const w = makeWorld(scope, {
     ground: null, decor: false, clouds: false, fog: false, sky: '#ffe9ee',
-    camPos: [0, 4.2, 3.4], look: [0, 1.0, 0], hemi: 1.5, sun: 1.6, sunPos: [3, 8, 5],
+    camPos: [0, 4.2, 3.4], look: [0, 1.0, 0], minAspect: 0.85, hemi: 1.5, sun: 1.6, sunPos: [3, 8, 5],
   });
   const S = w.scene;
   at(box(10, 0.2, 8, '#e9c9a6'), 0, 0.9, 0, S);

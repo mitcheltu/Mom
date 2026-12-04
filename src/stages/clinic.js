@@ -117,7 +117,7 @@ export async function clinic() {
   const scope = new Scope();
   const w = makeWorld(scope, {
     ground: null, decor: false, clouds: false, fog: false, sky: '#f6e3d3',
-    camPos: [-1.1, 2.9, 5.4], look: [-1.1, 2.15, 0], sunPos: [3, 10, 7], hemi: 1.7, sun: 2.0,
+    camPos: [-1.1, 2.9, 5.4], look: [-1.1, 2.15, 0], minAspect: 0.9, sunPos: [3, 10, 7], hemi: 1.7, sun: 2.0,
   });
   buildRoom(w.scene);
 
@@ -135,6 +135,10 @@ export async function clinic() {
   let coughing = false;
   let coughT = 2;
   scope.frame((dt, t) => {
+    // narrow screens: centre the bear (the symptom chart sits above it instead of beside it)
+    const cx = w.camera.aspect < 1.1 ? 0 : -1.1;
+    w.camera.position.x += (cx - w.camera.position.x) * 0.2;
+    w.look.x += (cx - w.look.x) * 0.2;
     bear.update(dt, t);
     if (!coughing) return;
     coughT -= dt;

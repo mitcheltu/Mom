@@ -468,3 +468,166 @@ button { font-family: inherit; cursor: pointer; border: none; }
 .next-btn {
   width: auto; height: 76px; padding: 0 34px; border-radius: 99px; font-size: 26px; font-weight: 700; white-space: nowrap;
 }
+
+/* =====================================================================
+   PHONES & SMALL SCREENS
+   ===================================================================== */
+html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+button, .interactive:not(.food) { touch-action: manipulation; }
+.food, .food * { touch-action: none; -webkit-user-drag: none; }
+.food-ghost { position: fixed; z-index: 25; margin: 0; pointer-events: none; animation: none !important; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3); transform: scale(1.06); }
+
+/* ---------- portrait phones / narrow windows ---------- */
+@media (max-width: 640px) {
+  .mute-btn { width: 40px; height: 40px; font-size: 18px; right: 10px; bottom: 10px; }
+
+  /* intro */
+  .title { top: 9%; font-size: 11vw; }
+  .title small { font-size: 0.4em; white-space: normal; }
+  .play-btn { width: 104px; height: 104px; font-size: 44px; bottom: 10%; }
+
+  /* shared */
+  .instruction { font-size: 15px; padding: 9px 14px; max-width: calc(100vw - 20px); width: max-content; border-radius: 14px; }
+  .instruction small { font-size: 11px; }
+  .instruction.top { top: 8px; }
+  .instruction.bottom { bottom: 58px; }
+  .banner { font-size: 11vw; }
+  .next-btn { height: 60px; padding: 0 24px; font-size: 20px; bottom: 6%; }
+  .next-btn.corner { left: 50%; right: auto; }
+  .target-tag span { font-size: 13px; padding: 5px 11px; }
+  .name-label { font-size: 10px; padding: 2px 7px; }
+  .case-card { padding: 18px 26px; border-radius: 22px; }
+  .case-card .stars { font-size: 28px; }
+  .case-card .icons { font-size: 58px; }
+  .celebrate span { font-size: 28px; }
+
+  /* clinic: chart goes above the bear, full width, two-column symptoms */
+  .chart, .chart.sx {
+    left: 8px; right: 8px; width: auto; top: 76px; padding: 10px 12px 8px; border-top-width: 6px; border-radius: 12px;
+  }
+  .chart::before { display: none; }
+  .chart .stars { position: static; font-size: 13px; margin-bottom: 2px; }
+  .chart .pt { margin-top: 0; font-size: 14px; gap: 6px; }
+  .chart .pt .face { font-size: 26px; }
+  .chart .pt small { font-size: 11px; }
+  .sx-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; margin-top: 6px; }
+  .sx-list li { font-size: 12px; padding: 4px 0; gap: 6px; border-bottom-width: 1px; line-height: 1.2; }
+  .sx-list li .e { font-size: 17px; width: 20px; }
+  .stickers { top: auto; bottom: 10px; left: 10px; right: auto; gap: 4px; }
+  .stickers span { width: 34px; height: 34px; font-size: 20px; }
+  .dx-row {
+    left: 8px; right: 8px; transform: none; bottom: 54px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .dx-card { width: auto; padding: 8px 6px 9px; font-size: 13px; border-radius: 14px; }
+  .dx-card .e { font-size: 28px; margin-bottom: 2px; }
+  .dx-card:hover { transform: none; }
+
+  /* trivia */
+  .q-title { top: 2.5%; font-size: 8.5vw; }
+  .instruction:not(.top):not(.bottom) { top: calc(2.5% + 46px); }
+  .food-tray { width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; gap: 8px; bottom: 58px; }
+  .food-slot { width: calc((100vw - 48px) / 3); max-width: 110px; height: 74px; }
+  .food { font-size: 12px; border-radius: 16px; }
+  .food .e { font-size: 30px; }
+  .food.dragging { width: 96px !important; height: 74px !important; }
+  .plate { gap: 3px; }
+  .plate .food.placed { width: 44px; height: 44px; font-size: 0; border-radius: 10px; }
+  .plate .food.placed .e { font-size: 24px; }
+  .name-tag { font-size: 15px; padding: 4px 12px; }
+  .counter { gap: 4px; padding: 5px 7px; margin-top: 24px; }
+  .counter button { width: 34px; height: 34px; font-size: 20px; }
+  .counter .n { font-size: 24px; min-width: 32px; }
+  .counter .h { font-size: 20px; }
+  .check-btn { width: 72px; height: 72px; font-size: 34px; bottom: 4%; }
+  .son-btn { padding: 12px 22px; font-size: 20px; }
+  .speech { font-size: 13px; padding: 7px 11px; border-radius: 14px; }
+
+  /* kitchen: recipe card collapses to its title + the current step */
+  .recipe-card { width: auto; max-width: calc(100vw - 70px); left: 8px; bottom: 8px; padding: 7px 10px; border-top-width: 5px; }
+  .recipe-card h3 { font-size: 13px; margin: 0 0 2px; }
+  .rc-step:not(.now) { display: none; }
+  .rc-step.now { font-size: 12px; }
+  .cake-intro h2 { font-size: 24px; }
+  .timer { font-size: 40px; bottom: 16%; }
+
+  /* candles */
+  .mic-btn { width: 80px; height: 80px; font-size: 36px; }
+  .blow-meter { bottom: calc(8% + 92px); }
+
+  /* letter */
+  .letter { width: calc(100vw - 24px); max-height: 70vh; padding: 26px 22px 22px; font-size: 24px; line-height: 32px;
+    background: #fffdf6 repeating-linear-gradient(180deg, transparent 0 31px, #e8eef8 31px 32px); }
+  .letter p { margin: 0 0 32px; }
+  .letter .sig b { font-size: 32px; }
+
+  /* photo wall */
+  .wall-title { top: 2.5%; font-size: 10vw; }
+  .lens { width: 76vw; height: 76vw; border-width: 10px; }
+}
+
+/* ---------- landscape phones (short screens) ---------- */
+@media (max-height: 500px) {
+  .mute-btn { width: 36px; height: 36px; font-size: 16px; right: 8px; bottom: 8px; }
+  .title { top: 5%; font-size: 7vh; font-size: min(12vh, 6vw); }
+  .play-btn { width: 84px; height: 84px; font-size: 36px; bottom: 6%; }
+
+  .instruction { font-size: 14px; padding: 7px 14px; max-width: 56vw; }
+  .instruction small { font-size: 10px; }
+  .instruction.top { top: 6px; }
+  .instruction.bottom { bottom: 8px; }
+  .instruction:not(.top):not(.bottom) { top: calc(3% + 40px); }
+  .banner { font-size: 13vh; }
+  .next-btn { height: 52px; padding: 0 22px; font-size: 18px; bottom: 5%; }
+  .target-tag span { font-size: 12px; padding: 4px 10px; }
+  .name-label { font-size: 9px; padding: 2px 6px; }
+  .case-card { padding: 12px 24px; }
+  .case-card .icons { font-size: 48px; }
+
+  /* clinic: compact chart on the left, single row of answers */
+  .chart, .chart.sx { left: 8px; top: 8px; width: 220px; padding: 8px 10px; border-top-width: 6px; max-height: calc(100vh - 16px); overflow: auto; }
+  .chart::before { display: none; }
+  .chart .stars { position: static; font-size: 12px; }
+  .chart .pt { margin-top: 0; font-size: 13px; }
+  .chart .pt .face { font-size: 22px; }
+  .sx-list { margin-top: 4px; }
+  .sx-list li { font-size: 11px; padding: 2px 0; }
+  .sx-list li .e { font-size: 15px; width: 18px; }
+  .stickers { top: 8px; right: 8px; }
+  .stickers span { width: 30px; height: 30px; font-size: 18px; }
+  .dx-row { bottom: 8px; gap: 8px; left: calc(50% + 120px); }
+  .dx-card { width: 104px; padding: 6px 4px 7px; font-size: 11px; }
+  .dx-card .e { font-size: 22px; }
+
+  /* trivia */
+  .q-title { top: 2%; font-size: 8vh; }
+  .food-tray { bottom: 6px; gap: 6px; }
+  .food-slot { width: 74px; height: 62px; }
+  .food { font-size: 10px; border-radius: 12px; }
+  .food .e { font-size: 24px; }
+  .plate .food.placed { width: 38px; height: 38px; font-size: 0; }
+  .plate .food.placed .e { font-size: 20px; }
+  .name-tag { font-size: 13px; padding: 3px 10px; }
+  .counter { gap: 4px; padding: 4px 6px; }
+  .counter button { width: 30px; height: 30px; font-size: 18px; }
+  .counter .n { font-size: 20px; min-width: 28px; }
+  .check-btn { width: 58px; height: 58px; font-size: 28px; bottom: 4%; }
+  .son-btn { padding: 9px 18px; font-size: 17px; }
+  .speech { font-size: 12px; padding: 6px 10px; }
+
+  /* kitchen */
+  .recipe-card { width: auto; left: 6px; bottom: 6px; padding: 6px 9px; border-top-width: 4px; }
+  .recipe-card h3 { font-size: 12px; margin: 0; }
+  .rc-step:not(.now) { display: none; }
+  .rc-step.now { font-size: 11px; }
+  .timer { font-size: 32px; bottom: 14%; }
+
+  /* candles + letter + wall */
+  .mic-btn { width: 64px; height: 64px; font-size: 30px; bottom: 5%; }
+  .blow-meter { bottom: calc(5% + 74px); }
+  .letter { max-height: 78vh; padding: 18px 26px; font-size: 21px; line-height: 28px;
+    background: #fffdf6 repeating-linear-gradient(180deg, transparent 0 27px, #e8eef8 27px 28px); }
+  .letter p { margin: 0 0 28px; }
+  .next-btn.corner { bottom: 4%; }
+  .wall-title { top: 1%; font-size: 9vh; }
+  .lens { width: 70vh; height: 70vh; }
+}

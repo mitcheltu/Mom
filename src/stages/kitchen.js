@@ -124,7 +124,7 @@ export async function kitchen() {
   const scope = new Scope();
   const w = makeWorld(scope, {
     ground: null, decor: false, clouds: false, fog: false, sky: '#fff1e4',
-    camPos: [0.4, 3.4, 6.1], look: [0.4, 1.2, -0.15], sunPos: [2, 9, 6], hemi: 1.7, sun: 1.8,
+    camPos: [0.4, 3.4, 6.1], look: [0.4, 1.2, -0.15], minAspect: 0.8, sunPos: [2, 9, 6], hemi: 1.7, sun: 1.8,
   });
   const S = w.scene;
   buildKitchen(S);
@@ -210,6 +210,23 @@ export async function kitchen() {
     say.set(`<small>Step ${i + 1} of ${STEPS.length}</small>${text}`);
   };
   const say = instruction(ui, 'top');
+
+  // Narrow screens (phones) can't show the whole counter at a useful size, so the camera
+  // glides to whatever she needs to touch next (the midpoint, for drags).
+  let follow = true;
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+  scope.frame(() => {
+    if (!follow) return;
+    let tx = 0.4;
+    const act = window.__act;
+    if (w.camera.aspect < 1.3 && act?.at?.isObject3D) {
+      act.at.getWorldPosition(_a);
+      if (act.to?.isObject3D) _a.lerp(act.to.getWorldPosition(_b), 0.5);
+      tx = Math.max(-2.6, Math.min(3.4, _a.x));
+    }
+    w.camera.position.x += (tx - w.camera.position.x) * 0.06;
+    w.look.x += (tx - w.look.x) * 0.06;
+  });
 
   setView(S, w.camera);
   await fadeIn();
@@ -543,6 +560,7 @@ export async function kitchen() {
   step(11, 'Hold and drag over the top to pipe the chestnut strands');
   labels.forEach((l) => l.remove());
   const tp = wpos(tt);
+  follow = false;
   await w.fly([tp.x, 4.7, tp.z + 2.7], [tp.x, 2.1, tp.z], 1);
   await pipe(cake, tt);
   cake.settleToppers();
